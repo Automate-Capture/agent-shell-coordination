@@ -1,137 +1,102 @@
+# AgentShell Coordination
+
+AgentShell Coordination is a Python library for working out whether shell commands from different AI agents would collide on the same files or environment variables, and for taking file locks around a command while it runs.
+
+> **Status:** an experimental implementation from the Research Radar pipeline, installed from source. The high-level `AgentCoordinator` class is a stub whose `execute` raises `NotImplementedError`, the `serve` command prints a placeholder message, and nothing in the code implements the vector clocks or operational transformation that the paper and the docs site describe. The repository has 308 pytest test functions and no recorded benchmarks. Published code alone does not establish independent reproduction or production readiness.
+>
+> **Not the same as [agent-shell](https://github.com/Automate-Capture/agent-shell).** That repository (package `collab`) logs what happens in a shared session as events and replays them into state. This one (package `mat`) looks at the commands themselves: what files they touch, whether two of them conflict, and locking.
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
+[![Docs](https://img.shields.io/badge/docs-mkdocs-informational.svg)](https://automate-capture.github.io/agent-shell-coordination/)
+
 <p align="center">
-  <img src="assets/hero.jpg" alt="AgentShell" width="900">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/figures/conflict-dark.svg">
+    <img src="docs/assets/figures/conflict-light.svg" alt="Two agents each want to run a shell command: agent_a edits config.yaml with sed and agent_b reads it with cat. CommandDependencyAnalyzer works out which files each command reads or writes, and ConflictDetector reports a read_write conflict with the safe order agent_a first, then agent_b. CommandExecutor uses the same analysis to take file locks before it runs a command." width="820">
+  </picture>
 </p>
 
-<h1 align="center">AgentShell</h1>
+If two agents share a working directory, one running `sed -i` on a file while the other runs `cat` on it can give the second a half-edited or stale file. This library reads each command string with a set of pattern rules and extracts the files it reads, writes and deletes and the environment variables it sets (`CommandDependencyAnalyzer`). `ConflictDetector` compares two commands and returns a `Conflict` that names the kind (write-write, read-write, delete, environment) and which should run first. `FileLockManager` hands out shared read locks and exclusive write locks on file paths, and `CommandExecutor` uses the analysis to take the locks, run the command in a subprocess and release them.
 
-<p align="center">
-  <strong>Distributed multi-agent system for collaborative shell command execution.</strong>
-</p>
-
-<p align="center">
-  <a href="https://github.com/Automate-Capture/agent-shell-coordination"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License MIT"></a>
-  <a href="https://github.com/Automate-Capture/agent-shell-coordination"><img src="https://img.shields.io/badge/Python-3.10%2B-blue.svg" alt="Python 3.10+"></a>
-  <a href="https://github.com/Automate-Capture/agent-shell-coordination"><img src="https://img.shields.io/badge/Tests-22%20Files-green.svg" alt="22 Test Files"></a>
-</p>
-
----
-
-AgentShell is a research-oriented distributed multi-agent system designed to enable autonomous AI agents to collaborate on executing shell commands within shared computational environments. It tackles the complex problem of maintaining a consistent, causally-ordered view of a terminal session across multiple concurrent agents.
-
-The core innovation lies in implementing the **TerminalStateManager** module, which utilizes vector clocks and operational transformation (specifically the Jupiter protocol) to ensure that terminal buffer states remain causally consistent even when agents operate concurrently and asynchronously.
-
----
-
-## Quick Start
+## Install
 
 ```bash
-pip install agent_shell_coordination
+git clone https://github.com/Automate-Capture/agent-shell-coordination.git
+cd agent-shell-coordination
+pip install -e ".[dev]"
 ```
 
-```python
-from mat import AgentCoordinator, AgentRegistry
+Python 3.10 or later, no dependencies. The repository is `agent-shell-coordination`; the Python package is **`mat`** (for "multi-agent terminal"; `setup.py` calls the distribution `multi-agent-terminal`).
 
-# Create a coordinator for your agent
-coordinator = AgentCoordinator(agent_id="agent_alpha")
-
-# Register with the system
-registry = AgentRegistry()
-registry.register("agent_alpha", session_token="token123")
-
-# List active agents
-active_agents = registry.list_active()
-print(f"Active agents: {active_agents}")
-
-# Execute a command (when fully implemented)
-# result = coordinator.execute("ls -la", timeout_seconds=30)
-# print(f"Exit code: {result.exit_code}, Output: {result.stdout}")
-```
-
-## What Can You Do?
-
-### Conflict-Free State Management
-The system uses vector clocks and Lamport timestamps to order terminal operations, ensuring that concurrent modifications from different agents are merged deterministically without data loss or logical inconsistency.
+## Try it
 
 ```python
+from mat.analysis.command_analyzer import CommandDependencyAnalyzer
 from mat.coordination.conflict_detector import ConflictDetector
 
-detector = ConflictDetector()
-# Simulate two concurrent operations (op1 and op2)
-op1 = {"type": "write", "data": "hello"}
-op2 = {"type": "write", "data": "world"}
+analyzer = CommandDependencyAnalyzer()
+detector = ConflictDetector(analyzer)
 
-merged_op = detector.merge_operations(op1, op2)
-print(f"Merged Operation: {merged_op}")
+deps = analyzer.analyze("cat config.yaml")
+print(deps.files_read, deps.files_written)
+
+conflict = detector.check_conflict(
+    "sed -i 's/old/new/' config.yaml", "cat config.yaml",
+    cmd1_id="agent_a", cmd2_id="agent_b",
+)
+print(conflict.conflict_type, conflict.safe_order)
+print(detector.check_conflict("cat config.yaml", "cat notes.txt"))   # no conflict
 ```
 
-### Agent Coordination and Registration
-The `AgentRegistry` manages the lifecycle and state of all participating AI agents, providing a central point for coordination logic to interact with the distributed agents.
+Printed when run once against this repository:
+
+```
+{'config.yaml'} set()
+read_write ['agent_a', 'agent_b']
+None
+```
+
+## How it works
+
+| Piece | File | What it does |
+|---|---|---|
+| `CommandDependencyAnalyzer` | `mat/analysis/command_analyzer.py` | Splits a command into tokens (aware of quotes and pipes) and applies rules for `python`, `mypy`, `mv`, `rm`, `grep`, `cat`, `sed`, `export` and shell redirects. Returns `CommandDependencies` with `files_read`, `files_written`, `files_deleted`, `env_vars_read`, `env_vars_written`. |
+| `ConflictDetector` | `mat/coordination/conflict_detector.py` | `check_conflict(cmd1, cmd2, cmd1_id, cmd2_id)` returns a `Conflict` or `None`. Types: `write_write`, `read_write`, `delete_any`, `env_conflict`. `safe_order` lists the command ids in the order that avoids the problem (the writer before the reader, the deleter last). |
+| `FileLockManager` | `mat/core/file_lock_manager.py` | Read locks are shared, write locks exclusive. `acquire_multiple(agent_id, read_paths, write_paths, timeout_seconds=10)` takes all the locks in sorted path order, or none (it raises `LockTimeoutError`). A background thread releases locks held too long. |
+| `CommandExecutor` | `mat/execution/command_executor.py` | `enqueue(agent_id, cmd_id, command, timeout_seconds=60, lock_timeout_seconds=10)` analyses the command, takes the locks, runs it with `subprocess.run(shell=True)` using the process environment plus a shared dict, releases the locks and returns an `ExecutionResult` (`exit_code`, `stdout`, `stderr`, `duration_seconds`, `locks_held`). Raises `CommandTimeoutError` on timeout. |
+| `AgentRegistry` | `mat/core/agent_registry.py` | `register(agent_id, session_token)`, `heartbeat(agent_id)`, `list_active(timeout_seconds=30)`, `deregister(agent_id)`: who has been seen recently. The token is stored but not checked. |
+
+Limits to know about, from reading the code and running it:
+
+- The analyzer is approximate. For `sed -i 's/old/new/' config.yaml` it also lists `sed` and the expression among the files; for a command it has no rule for (such as `echo`), every argument is treated as a file to read-lock, so `echo $HOME` takes a lock on a path named `$HOME` in the current directory.
+- `ConflictDetector` compares two commands at a time and is not called by `CommandExecutor`; the executor only takes locks.
+- Commands run with `shell=True` in the calling process, with no sandbox.
+- `AgentCoordinator`, the class `mat` exports as its high-level entry point, only validates arguments: `execute` raises `NotImplementedError`, `set_env` and `get_env` store nothing, `list_agents` returns an empty list. Use `CommandExecutor` and `AgentRegistry` directly.
+- The command line is a stub: `python -m mat.cli --help` prints usage, `serve` prints a placeholder line and starts nothing. The `mat-coordinate` script name is declared only in `setup.py`, which an install through `pyproject.toml` does not use.
+
+## Reference
 
 ```python
-from mat.core.agent_registry import AgentRegistry
+from mat import AgentRegistry, LockToken, Conflict, CommandDependencies, ExecutionResult
+from mat.analysis.command_analyzer import CommandDependencyAnalyzer
+from mat.core.file_lock_manager import FileLockManager
+from mat.execution.command_executor import CommandExecutor
 
-registry = AgentRegistry()
-registry.register_agent("agent_beta")
-print(f"Current registered agents: {registry.get_agents()}")
+locks = FileLockManager()
+executor = CommandExecutor(locks, CommandDependencyAnalyzer(), env_registry={})
 ```
 
-## Architecture
+`FileLockManager` also has `acquire_read(...)`, `acquire_write(...)`, `release_read(token)`, `release_write(token)`, `release_multiple(tokens)` and `list_locks()`. Exceptions are in `mat/exceptions.py` (`LockTimeoutError`, `CommandTimeoutError`).
 
-AgentShell is structured around several interconnected modules that manage state, coordination, and conflict resolution.
+### Tests
 
-The **`AgentRegistry`** acts as the central directory for all active agents. The **`Coordinator`** orchestrates the workflow, dispatching tasks and managing the overall state flow. The **`TerminalStateManager`** (implicitly managed via `mat.coordination`) is the heart of the system, using **`ConflictDetector`** to resolve concurrent operations. The **`FileLockManager`** ensures atomic access to shared resources outside the terminal buffer itself.
+`mat/tests/` holds the pytest tests, including integration tests between the modules (`pip install -e ".[dev]"`, then `pytest`).
 
-```mermaid
-graph TD
-    A[AI Agent] -->|Sends Operation| B(Coordinator);
-    B -->|Checks State| C{TerminalStateManager};
-    C -->|Detects Conflict| D[ConflictDetector];
-    D -->|Merges/Resolves| C;
-    C -->|Updates State| E[AgentRegistry];
-    E -->|Manages Identity| A;
-    B -->|Manages Resources| F[FileLockManager];
-```
+## Paper
 
-## API Reference
+The repository includes a short paper by the project author, [`paper/AgentShell-Young2026.pdf`](paper/AgentShell-Young2026.pdf) (source `paper/main.tex`, titled "Turn your terminal into a collaborative workspace for AI agents"), and the same title appears in [agent-shell](https://github.com/Automate-Capture/agent-shell). It is the project's own write-up, not an earlier published method. The paper (and the older README) describe vector clocks and the Jupiter operational-transformation protocol; those are not in the code in this repository. No benchmark results are recorded in the repository. The [documentation site](https://automate-capture.github.io/agent-shell-coordination/) covers the same code.
 
-### `mat.AgentCoordinator`
-High-level API for autonomous agents to coordinate commands.
-- `__init__(agent_id: str, heartbeat_interval_seconds: int = 10)`: Create coordinator for an agent
-- `execute(command: str, timeout_seconds: int = 60) -> ExecutionResult`: Execute a command with automatic lock management
-- `set_env(var_name: str, value: str) -> None`: Set a shared environment variable
-- `get_env(var_name: str) -> str`: Get a shared environment variable
-- `list_agents() -> List[str]`: List all currently active agents
-- `shutdown() -> None`: Gracefully shutdown the agent
+## Contributing and licence
 
-### `mat.AgentRegistry`
-Manages the set of active agents in the distributed system.
-- `register(agent_id: str, session_token: str) -> bool`: Register a new agent
-- `heartbeat(agent_id: str) -> bool`: Reset agent's last-seen timestamp
-- `list_active(timeout_seconds: int = 30) -> List[str]`: Return list of agents that heartbeated within timeout_seconds
-- `deregister(agent_id: str) -> bool`: Remove an agent from the registry
-
-### `mat.coordination.ConflictDetector`
-Handles the application of operational transformation protocols.
-- `merge_operations(op1: dict, op2: dict) -> dict`: Merges two potentially conflicting operations using Jupiter OT logic
-
-## Research Background
-
-This project is rooted in distributed systems theory, specifically focusing on achieving strong consistency in eventually consistent environments. The implementation of vector clocks and operational transformation protocols draws inspiration from research in collaborative editing systems and distributed databases.
-
-*   **Vector Clocks & Lamport Timestamps:** Used for establishing a partial ordering of events across asynchronous nodes.
-*   **Operational Transformation (OT):** The Jupiter protocol is adapted here to ensure that concurrent shell command edits result in a single, logically correct terminal state.
-
-## Testing
-
-The project includes 22 test files designed to validate the core logic of the conflict detection and state management modules.
-
-## Contributing
-
-We welcome contributions! Please see the `CONTRIBUTING.md` file for guidelines on submitting pull requests, reporting bugs, and suggesting features.
-
-## Citation
-
-This work is part of the Automate Capture Research efforts. Further details on the underlying distributed consensus mechanisms can be found in related academic literature on CRDTs and OT.
-
-## License
-The project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+See [CONTRIBUTING.md](CONTRIBUTING.md). MIT licence: [LICENSE](LICENSE).
