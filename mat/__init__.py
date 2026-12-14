@@ -1,11 +1,12 @@
 """Multi-Agent Terminal Coordination System.
 
-A distributed system enabling autonomous AI agents to collaboratively execute
-shell commands on shared computational environments while maintaining
-consistency guarantees.
+Works out whether shell commands from different agents would collide on the
+same files or environment variables, and takes file locks around a command
+while it runs. Runs in one process; there is no network or consensus layer.
 
 Public API:
-    - AgentCoordinator: High-level API for agents
+    - AgentCoordinator: High-level API for agents (a stub: execute raises
+      NotImplementedError)
     - ExecutionResult: Result of command execution
     - LockTimeoutError: Raised when lock acquisition times out
     - CommandTimeoutError: Raised when command execution times out

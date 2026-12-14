@@ -35,11 +35,12 @@ class TestAnalyzerFeedsConflictDetector:
         """Test ConflictDetector properly stores analyzer reference."""
         assert self.detector._analyzer is self.analyzer
 
-    def test_conflict_detector_check_conflict_stub(self) -> None:
-        """Test ConflictDetector.check_conflict is a proper stub."""
-        # The stub implementation should raise NotImplementedError
-        with pytest.raises(NotImplementedError):
-            self.detector.check_conflict("python a.py", "python b.py")
+    def test_conflict_detector_check_conflict_returns_result(self) -> None:
+        """check_conflict returns a Conflict or None, not a stub error."""
+        result = self.detector.check_conflict("python a.py", "python b.py")
+        assert result is None or result.conflict_type in (
+            "write_write", "read_write", "delete_any", "env_conflict"
+        )
 
 
 class TestAnalyzerDependenciesCanDetectConflicts:

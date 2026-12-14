@@ -73,7 +73,7 @@ Limits to know about, from reading the code and running it:
 - `ConflictDetector` compares two commands at a time and is not called by `CommandExecutor`; the executor only takes locks.
 - Commands run with `shell=True` in the calling process, with no sandbox.
 - `AgentCoordinator`, the class `mat` exports as its high-level entry point, only validates arguments: `execute` raises `NotImplementedError`, `set_env` and `get_env` store nothing, `list_agents` returns an empty list. Use `CommandExecutor` and `AgentRegistry` directly.
-- The command line is a stub: `python -m mat.cli --help` prints usage, `serve` prints a placeholder line and starts nothing. The `mat-coordinate` script name is declared only in `setup.py`, which an install through `pyproject.toml` does not use.
+- The command line is a stub: `python -m mat.cli --help` prints usage, `serve` prints a placeholder line and starts nothing. `pip install -e .` installs a `mat-coordinate` script for the same entry point (`mat.cli:main`).
 
 ## Reference
 
@@ -91,11 +91,11 @@ executor = CommandExecutor(locks, CommandDependencyAnalyzer(), env_registry={})
 
 ### Tests
 
-`mat/tests/` holds the pytest tests, including integration tests between the modules (`pip install -e ".[dev]"`, then `pytest`).
+`mat/tests/` holds the pytest tests, including integration tests between the modules (`pip install -e ".[dev]"`, then `pytest`; the full run takes about a minute).
 
 ## Paper
 
-The repository includes a short paper by the project author, [`paper/AgentShell-Young2026.pdf`](paper/AgentShell-Young2026.pdf) (source `paper/main.tex`, titled "Turn your terminal into a collaborative workspace for AI agents"), and the same title appears in [agent-shell](https://github.com/Automate-Capture/agent-shell). It is the project's own write-up, not an earlier published method. The paper (and the older README) describe vector clocks and the Jupiter operational-transformation protocol; those are not in the code in this repository. No benchmark results are recorded in the repository. The [documentation site](https://automate-capture.github.io/agent-shell-coordination/) covers the same code.
+The repository includes a short paper by the project author, [`paper/AgentShell-Young2026.pdf`](paper/AgentShell-Young2026.pdf) (source `paper/main.tex`, titled "Turn your terminal into a collaborative workspace for AI agents"), and the same title appears in [agent-shell](https://github.com/Automate-Capture/agent-shell). It is the project's own write-up, not an earlier published method. The April 2026 text described vector clocks and the Jupiter operational-transformation protocol as implemented; they are not in the code. The December 2026 revision of the paper presents them as an unimplemented design and opens with a correction note. No benchmark results are recorded in the repository. The [documentation site](https://automate-capture.github.io/agent-shell-coordination/) covers the same code.
 
 ## Contributing and licence
 

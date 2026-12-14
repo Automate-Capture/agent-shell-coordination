@@ -5,14 +5,14 @@ build-backend = "hatchling.build"
 [project]
 name = "agent-shell-coordination"
 version = "0.1.0"
-description = "Distributed multi-agent system for collaborative shell command execution."
+description = "Detects file and environment-variable conflicts between shell commands from different agents, and takes file locks around a command while it runs."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
 authors = [
     { name = "Andrew Young", email = "research@automate-capture.com" },
 ]
-keywords = ["multi-agent", "distributed", "terminal", "consensus", "ai-agents"]
+keywords = ["multi-agent", "shell", "file-locking", "conflict-detection", "ai-agents"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",
@@ -44,6 +44,12 @@ Documentation = "https://automate-capture.github.io/agent-shell-coordination/"
 Repository = "https://github.com/Automate-Capture/agent-shell-coordination"
 Issues = "https://github.com/Automate-Capture/agent-shell-coordination/issues"
 
+[tool.hatch.build.targets.wheel]
+packages = ["mat"]
+
+[project.scripts]
+mat-coordinate = "mat.cli:main"
+
 [tool.ruff]
 line-length = 100
 target-version = "py310"
@@ -52,4 +58,4 @@ target-version = "py310"
 select = ["E", "F", "W", "I", "UP"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["mat/tests"]

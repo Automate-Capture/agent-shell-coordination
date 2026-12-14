@@ -329,17 +329,21 @@ class TestConflictResolutionMerges:
         assert isinstance(deps.files_read, set)
         assert isinstance(deps.files_written, set)
 
-    def test_conflict_detector_is_stub(self) -> None:
-        """Test ConflictDetector is still a stub (not yet implemented)."""
+    def test_conflict_detector_is_implemented(self) -> None:
+        """ConflictDetector.check_conflict returns a Conflict or None."""
         analyzer = CommandDependencyAnalyzer()
         detector = ConflictDetector(analyzer)
 
-        # Should be a stub (raises NotImplementedError)
-        with pytest.raises(NotImplementedError):
-            detector.check_conflict("python a.py", "python b.py")
+        conflict = detector.check_conflict(
+            "sed -i 's/a/b/' f.txt", "cat f.txt", cmd1_id="w", cmd2_id="r"
+        )
+        assert conflict is not None
+        assert conflict.conflict_type == "read_write"
+        assert conflict.safe_order == ["w", "r"]
+        assert detector.check_conflict("cat a.txt", "cat b.txt") is None
 
-    def test_command_executor_is_stub(self) -> None:
-        """Test CommandExecutor is still a stub (not yet implemented)."""
+    def test_command_executor_is_implemented(self) -> None:
+        """CommandExecutor.enqueue runs the command and returns a result."""
         from mat.execution.command_executor import CommandExecutor
 
         lock_mgr = FileLockManager()
@@ -348,9 +352,9 @@ class TestConflictResolutionMerges:
 
         executor = CommandExecutor(lock_mgr, analyzer, env_registry)
 
-        # Should be a stub (raises NotImplementedError)
-        with pytest.raises(NotImplementedError):
-            executor.enqueue("agent", "cmd-1", "echo hello")
+        result = executor.enqueue("agent", "cmd-1", "echo hello")
+        assert result.exit_code == 0
+        assert "hello" in result.stdout
 
     def test_coordination_between_implemented_modules(self) -> None:
         """Test that implemented modules coordinate correctly."""
@@ -413,25 +417,12 @@ class TestIntegrationReadiness:
         deps = analyzer.analyze("python script.py input.txt output.txt")
         assert deps.files_read or deps.files_written or len(deps.files_read) == 0
 
-    def test_stub_modules_have_proper_placeholders(self) -> None:
-        """Test stub modules have proper NotImplementedError placeholders."""
-        # ConflictDetector.check_conflict is a stub
+    def test_only_agent_coordinator_is_a_stub(self) -> None:
+        """AgentCoordinator.execute is the one remaining NotImplementedError stub."""
         analyzer = CommandDependencyAnalyzer()
         detector = ConflictDetector(analyzer)
+        assert detector.check_conflict("cmd1", "cmd2") is None
 
-        with pytest.raises(NotImplementedError):
-            detector.check_conflict("cmd1", "cmd2")
-
-        # CommandExecutor.enqueue is a stub
-        from mat.execution.command_executor import CommandExecutor
-
-        lock_mgr = FileLockManager()
-        executor = CommandExecutor(lock_mgr, analyzer, {})
-
-        with pytest.raises(NotImplementedError):
-            executor.enqueue("agent", "cmd-1", "echo hello")
-
-        # AgentCoordinator.execute is a stub
         coordinator = AgentCoordinator("agent-test")
 
         with pytest.raises(NotImplementedError):

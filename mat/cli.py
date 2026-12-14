@@ -27,7 +27,7 @@ def main(argv: List[str] | None = None) -> int:
         print("Commands:")
         print("  --version         Show version and exit")
         print("  --help            Show this help and exit")
-        print("  serve             Start lock manager server (Phase 2)")
+        print("  serve             Placeholder: prints a message, starts nothing")
         print("  test              Run integration tests")
         return 0
 
@@ -36,8 +36,7 @@ def main(argv: List[str] | None = None) -> int:
         return 0
 
     if argv[0] == "serve":
-        print("Lock manager server starting on localhost:5050...")
-        print("(Phase 1: placeholder implementation)")
+        print("serve is a placeholder: no server is started.")
         return 0
 
     if argv[0] == "test":
@@ -45,7 +44,7 @@ def main(argv: List[str] | None = None) -> int:
             import subprocess
             result = subprocess.run(
                 [sys.executable, "-m", "pytest",
-                 "mat/tests/integration/test_three_agent_coordination.py", "-v"],
+                 "mat/tests", "-q"],
                 cwd="."
             )
             return result.returncode
