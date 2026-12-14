@@ -80,7 +80,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#agentshell" class="md-skip">
+        <a href="#agentshell-coordination" class="md-skip">
           Skip to content
         </a>
       
@@ -452,10 +452,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#what-is-agentshell" class="md-nav__link">
+  <a href="#what-it-does" class="md-nav__link">
     <span class="md-ellipsis">
       
-        💡 What is AgentShell?
+        What it does
       
     </span>
   </a>
@@ -463,32 +463,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#key-capabilities" class="md-nav__link">
+  <a href="#try-it" class="md-nav__link">
     <span class="md-ellipsis">
       
-        ✨ Key Capabilities
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#technical-deep-dive-terminal-state-management" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        🧠 Technical Deep Dive: Terminal State Management
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#quick-start" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        🚀 Quick Start
+        Try it
       
     </span>
   </a>
@@ -753,10 +731,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#what-is-agentshell" class="md-nav__link">
+  <a href="#what-it-does" class="md-nav__link">
     <span class="md-ellipsis">
       
-        💡 What is AgentShell?
+        What it does
       
     </span>
   </a>
@@ -764,32 +742,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#key-capabilities" class="md-nav__link">
+  <a href="#try-it" class="md-nav__link">
     <span class="md-ellipsis">
       
-        ✨ Key Capabilities
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#technical-deep-dive-terminal-state-management" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        🧠 Technical Deep Dive: Terminal State Management
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#quick-start" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        🚀 Quick Start
+        Try it
       
     </span>
   </a>
@@ -816,73 +772,31 @@
   
 
 
-<h1 id="agentshell">AgentShell<a class="headerlink" href="#agentshell" title="Permanent link">&para;</a></h1>
-<div class="hero">
-  <div class="container">
-    <h1 class="display-1 text-center">AgentShell</h1>
-    <p class="lead text-center mt-3">
-      A Distributed Multi-Agent System for Collaborative Shell Command Execution.
-    </p>
-    <div class="d-flex justify-content-center mt-4">
-      <a href="installation.md" class="btn btn-primary btn-lg me-3">🚀 Get Started</a>
-      <a href="architecture.md" class="btn btn-outline-secondary btn-lg">📚 Architecture</a>
-    </div>
-  </div>
+<h1 id="agentshell-coordination">AgentShell Coordination<a class="headerlink" href="#agentshell-coordination" title="Permanent link">&para;</a></h1>
+<p>AgentShell Coordination is a Python library for working out whether shell commands from different AI agents would collide on the same files or environment variables, and for taking file locks around a command while it runs.</p>
+<div class="admonition note">
+<p class="admonition-title">Status</p>
+<p>An experimental implementation, installed from source. The high-level <code>AgentCoordinator</code> class is a stub (<code>execute</code> raises <code>NotImplementedError</code>) and the <code>serve</code> command prints a placeholder message. The code does not implement vector clocks, Lamport timestamps, operational transformation, CRDTs or distributed consensus, and no benchmarks are recorded in the repository. The repository is separate from <a href="https://github.com/Automate-Capture/agent-shell">agent-shell</a>, which logs events from a shared session; this one (Python package <code>mat</code>) analyses the commands themselves.</p>
 </div>
-
-<hr />
-<h2 id="what-is-agentshell">💡 What is AgentShell?<a class="headerlink" href="#what-is-agentshell" title="Permanent link">&para;</a></h2>
-<p>AgentShell is a cutting-edge framework designed to orchestrate autonomous AI agents to work together on complex shell command execution tasks across distributed environments. We move beyond simple remote execution by providing a robust, causally-consistent coordination layer.</p>
-<p>Our core innovation lies in maintaining a shared, synchronized view of the terminal session across all participating agents, even when they operate asynchronously.</p>
-<h2 id="key-capabilities">✨ Key Capabilities<a class="headerlink" href="#key-capabilities" title="Permanent link">&para;</a></h2>
-<div class="row mt-5">
-  <div class="col-md-4 mb-4">
-    <div class="card h-100 shadow-sm border-0">
-      <div class="card-body text-center p-4">
-        <i class="bi bi-robot fs-1 text-primary mb-3"></i>
-        <h5 class="card-title">Autonomous Collaboration</h5>
-        <p class="card-text">AI agents coordinate to break down complex tasks into sequential, collaborative shell commands, achieving goals autonomously.</p>
-      </div>
-    </div>
-  </div>
-  <div class="col-md-4 mb-4">
-    <div class="card h-100 shadow-sm border-0">
-      <div class="card-body text-center p-4">
-        <i class="bi bi-clock-history fs-1 text-success mb-3"></i>
-        <h5 class="card-title">Causal Consistency</h5>
-        <p class="card-text">Utilizes Vector Clocks and Operational Transformation to ensure all agents see the terminal state in the correct causal order.</p>
-      </div>
-    </div>
-  </div>
-  <div class="col-md-4 mb-4">
-    <div class="card h-100 shadow-sm border-0">
-      <div class="card-body text-center p-4">
-        <i class="bi bi-hash fs-1 text-warning mb-3"></i>
-        <h5 class="card-title">Distributed Consensus</h5>
-        <p class="card-text">Leverages distributed consensus algorithms to manage shared state and resolve conflicts in the execution pipeline reliably.</p>
-      </div>
-    </div>
-  </div>
-</div>
-
-<h2 id="technical-deep-dive-terminal-state-management">🧠 Technical Deep Dive: Terminal State Management<a class="headerlink" href="#technical-deep-dive-terminal-state-management" title="Permanent link">&para;</a></h2>
-<p>The heart of AgentShell is the <strong>TerminalStateManager</strong>. This module ensures that the shared terminal buffer—the history of commands and outputs—remains consistent across every node.</p>
-<p>We achieve this by:
-*   <strong>Vector Clocks:</strong> Tracking the causality of every state update.
-*   <strong>Operational Transformation (OT):</strong> Applying concurrent updates to the terminal buffer in a mathematically sound, conflict-free manner.
-*   <strong>Lamport Timestamps:</strong> Providing a total ordering mechanism to sequence events when causal ordering is insufficient.</p>
-<h2 id="quick-start">🚀 Quick Start<a class="headerlink" href="#quick-start" title="Permanent link">&para;</a></h2>
-<p>Ready to bring your agents to life? Get AgentShell running in minutes.</p>
-<div class="text-center my-5">
-  <pre class="bg-light p-3 rounded border">
-$ pip install agentshell
-$ agentshell init --config ./config.yaml
-  </pre>
-</div>
-
-<div class="text-center">
-  <a href="getting_started.md" class="btn btn-primary btn-lg">➡️ Start Building Now</a>
-</div>
+<p><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/figures/conflict-dark.svg">
+  <img src="assets/figures/conflict-light.svg" alt="Two agents each want to run a shell command: agent_a edits config.yaml with sed and agent_b reads it with cat. CommandDependencyAnalyzer works out which files each command reads or writes, and ConflictDetector reports a read_write conflict with the safe order agent_a first, then agent_b. CommandExecutor uses the same analysis to take file locks before it runs a command." width="820">
+</picture></p>
+<h2 id="what-it-does">What it does<a class="headerlink" href="#what-it-does" title="Permanent link">&para;</a></h2>
+<p>If two agents share a working directory, one running <code>sed -i</code> on a file while the other runs <code>cat</code> on it can give the second a half-edited or stale file. The library reads each command string with a set of pattern rules and extracts the files it reads, writes and deletes and the environment variables it sets.</p>
+<ul>
+<li><strong><code>CommandDependencyAnalyzer</code></strong> extracts those dependencies from a command string.</li>
+<li><strong><code>ConflictDetector</code></strong> compares two commands and returns a <code>Conflict</code> (write-write, read-write, delete, environment) with the order that avoids it, or <code>None</code>.</li>
+<li><strong><code>FileLockManager</code></strong> hands out shared read locks and exclusive write locks on file paths.</li>
+<li><strong><code>CommandExecutor</code></strong> analyses a command, takes the locks, runs it in a subprocess and releases the locks.</li>
+<li><strong><code>AgentRegistry</code></strong> records which agents have been seen recently.</li>
+</ul>
+<h2 id="try-it">Try it<a class="headerlink" href="#try-it" title="Permanent link">&para;</a></h2>
+<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/Automate-Capture/agent-shell-coordination.git
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">cd</span><span class="w"> </span>agent-shell-coordination
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">".[dev]"</span>
+</code></pre></div>
+<p>Then follow the <a href="getting-started/quick-start/">Quick Start</a>. The module layout is in <a href="architecture/">Architecture</a>, the classes in the <a href="reference/">API Reference</a>, and the relation to the paper in <a href="research/">Research</a>.</p>
 
 
 

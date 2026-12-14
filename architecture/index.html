@@ -82,7 +82,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#agentshell-architecture" class="md-skip">
+        <a href="#architecture" class="md-skip">
           Skip to content
         </a>
       
@@ -599,7 +599,7 @@
   <a href="#module-relationships" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Module Relationships
+        Module relationships
       
     </span>
   </a>
@@ -607,10 +607,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#module-descriptions" class="md-nav__link">
+  <a href="#modules" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Module Descriptions
+        Modules
       
     </span>
   </a>
@@ -618,10 +618,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#data-flow-explanation" class="md-nav__link">
+  <a href="#flow-of-one-command-through-commandexecutor" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Data Flow Explanation
+        Flow of one command through CommandExecutor
       
     </span>
   </a>
@@ -747,7 +747,7 @@
   <a href="#module-relationships" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Module Relationships
+        Module relationships
       
     </span>
   </a>
@@ -755,10 +755,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#module-descriptions" class="md-nav__link">
+  <a href="#modules" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Module Descriptions
+        Modules
       
     </span>
   </a>
@@ -766,10 +766,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#data-flow-explanation" class="md-nav__link">
+  <a href="#flow-of-one-command-through-commandexecutor" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Data Flow Explanation
+        Flow of one command through CommandExecutor
       
     </span>
   </a>
@@ -796,88 +796,63 @@
   
 
 
-<h1 id="agentshell-architecture">AgentShell Architecture<a class="headerlink" href="#agentshell-architecture" title="Permanent link">&para;</a></h1>
-<p>AgentShell is designed to be a sophisticated, distributed multi-agent terminal coordination system. Its primary goal is to enable autonomous AI agents to collaborate on executing shell commands within shared computational environments. To achieve robust, conflict-free operation in a distributed setting, AgentShell leverages advanced distributed systems concepts, including Conflict-Free Replicated Data Types (CRDTs) and distributed consensus algorithms. A critical component of this architecture is the <strong>TerminalStateManager</strong>, which utilizes Vector Clocks and Operational Transformation (OT) to ensure that the terminal buffer state remains causally consistent across all participating agents, further utilizing Lamport Timestamps for strict ordering where necessary.</p>
-<h2 id="module-relationships">Module Relationships<a class="headerlink" href="#module-relationships" title="Permanent link">&para;</a></h2>
-<p>The following diagram illustrates the high-level dependencies and interactions between the core modules of the conflict detection system.</p>
+<h1 id="architecture">Architecture<a class="headerlink" href="#architecture" title="Permanent link">&para;</a></h1>
+<p>The <code>mat</code> package is a set of small classes in one process. There is no network layer, no replicated state and no consensus protocol. The paper and an earlier version of this page describe a <code>TerminalStateManager</code> built on vector clocks and operational transformation; that class does not exist in the code (see <a href="../research/">Research</a>).</p>
+<h2 id="module-relationships">Module relationships<a class="headerlink" href="#module-relationships" title="Permanent link">&para;</a></h2>
 <pre class="mermaid"><code>graph TD
-    A[mat/cli.py] --&gt; B(mat/core/AgentRegistry);
-    A --&gt; C(mat/coordination/Coordinator);
-    C --&gt; D(mat/coordination/ConflictDetector);
-    D --&gt; E(mat/analysis/CommandAnalyzer);
-    C --&gt; F(mat/core/FileLockManager);
-    B --&gt; G(mat/core/AgentRegistry);
-    D --&gt; H(TerminalStateManager);
-    E --&gt; H;
-    F --&gt; H;
-    H --&gt; D;</code></pre>
-<h2 id="module-descriptions">Module Descriptions<a class="headerlink" href="#module-descriptions" title="Permanent link">&para;</a></h2>
+    CE[CommandExecutor&lt;br/&gt;mat/execution/command_executor.py] --&gt; CA[CommandDependencyAnalyzer&lt;br/&gt;mat/analysis/command_analyzer.py]
+    CE --&gt; FL[FileLockManager&lt;br/&gt;mat/core/file_lock_manager.py]
+    CD[ConflictDetector&lt;br/&gt;mat/coordination/conflict_detector.py] --&gt; CA
+    AR[AgentRegistry&lt;br/&gt;mat/core/agent_registry.py]
+    AC[AgentCoordinator&lt;br/&gt;mat/coordinator.py: stub]</code></pre>
+<p><code>ConflictDetector</code> and <code>CommandExecutor</code> both use the analyzer. <code>CommandExecutor</code> does not call <code>ConflictDetector</code>; it only takes locks. <code>AgentRegistry</code> is independent of the others. <code>AgentCoordinator</code> is meant to tie them together but is not implemented.</p>
+<h2 id="modules">Modules<a class="headerlink" href="#modules" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
-<th style="text-align: left;">Module Path</th>
-<th style="text-align: left;">Role Description</th>
+<th style="text-align: left;">Module</th>
+<th style="text-align: left;">Role</th>
 </tr>
 </thead>
 <tbody>
 <tr>
+<td style="text-align: left;"><code>mat/analysis/command_analyzer.py</code></td>
+<td style="text-align: left;"><code>CommandDependencyAnalyzer.analyze(command)</code> splits a command into tokens (aware of quotes and pipes) and applies rules for <code>python</code>, <code>mypy</code>, <code>mv</code>, <code>rm</code>, <code>grep</code>, <code>cat</code>, <code>sed</code>, <code>export</code> and shell redirects. It returns <code>CommandDependencies</code> with <code>files_read</code>, <code>files_written</code>, <code>files_deleted</code>, <code>env_vars_read</code> and <code>env_vars_written</code>. The rules are approximate.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>mat/coordination/conflict_detector.py</code></td>
+<td style="text-align: left;"><code>ConflictDetector.check_conflict(cmd1, cmd2, cmd1_id, cmd2_id)</code> compares the dependencies of two commands and returns a <code>Conflict</code> (<code>write_write</code>, <code>read_write</code>, <code>delete_any</code> or <code>env_conflict</code>, with <code>safe_order</code>) or <code>None</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>mat/core/file_lock_manager.py</code></td>
+<td style="text-align: left;"><code>FileLockManager</code> keeps shared read locks and exclusive write locks per file path. <code>acquire_multiple</code> takes all requested locks in sorted path order, or none (it raises <code>LockTimeoutError</code>). A background thread releases locks held too long.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>mat/execution/command_executor.py</code></td>
+<td style="text-align: left;"><code>CommandExecutor.enqueue(agent_id, cmd_id, command, ...)</code> analyses the command, takes the locks, runs it with <code>subprocess.run(shell=True)</code> and releases the locks. It returns an <code>ExecutionResult</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>mat/core/agent_registry.py</code></td>
+<td style="text-align: left;"><code>AgentRegistry</code> records <code>register</code>, <code>heartbeat</code>, <code>list_active</code> and <code>deregister</code> calls: who has been seen recently. The session token is stored but not checked.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>mat/coordinator.py</code></td>
+<td style="text-align: left;"><code>AgentCoordinator</code>, exported by <code>mat</code> as the high-level entry point. A stub: <code>execute</code> raises <code>NotImplementedError</code>, <code>set_env</code> and <code>get_env</code> store nothing, <code>list_agents</code> returns an empty list.</td>
+</tr>
+<tr>
 <td style="text-align: left;"><code>mat/cli.py</code></td>
-<td style="text-align: left;"><strong>Command Line Interface:</strong> Provides the entry point for users or orchestrators to interact with the AgentShell system, initiating tasks and monitoring agent activity.</td>
-</tr>
-<tr>
-<td style="text-align: left;"><code>mat/core/AgentRegistry.py</code></td>
-<td style="text-align: left;"><strong>Agent Registry:</strong> Maintains a centralized (or distributed, depending on deployment) catalog of all active AI agents, tracking their capabilities, current state, and network addresses.</td>
-</tr>
-<tr>
-<td style="text-align: left;"><code>mat/core/FileLockManager.py</code></td>
-<td style="text-align: left;"><strong>File Lock Manager:</strong> Implements mechanisms to manage access to shared resources (e.g., configuration files, persistent state) across agents, preventing simultaneous destructive writes.</td>
-</tr>
-<tr>
-<td style="text-align: left;"><code>mat/analysis/CommandAnalyzer.py</code></td>
-<td style="text-align: left;"><strong>Command Analyzer:</strong> Responsible for parsing, validating, and semantically analyzing incoming shell commands. It determines the intent and potential side effects of a command before execution.</td>
-</tr>
-<tr>
-<td style="text-align: left;"><code>mat/coordination/ConflictDetector.py</code></td>
-<td style="text-align: left;"><strong>Conflict Detector:</strong> The core logic unit that monitors proposed actions from agents. It uses the state provided by the <code>TerminalStateManager</code> to predict and detect potential conflicts arising from concurrent command execution.</td>
-</tr>
-<tr>
-<td style="text-align: left;"><code>mat/coordination/Coordinator.py</code></td>
-<td style="text-align: left;"><strong>Coordinator:</strong> Acts as the central decision-maker. It receives requests, consults the <code>ConflictDetector</code>, manages the execution workflow, and orchestrates the sequence of operations across agents.</td>
-</tr>
-<tr>
-<td style="text-align: left;"><code>mat/core/__init__.py</code></td>
-<td style="text-align: left;"><strong>Core Abstractions:</strong> Contains foundational interfaces and base classes for the system components.</td>
-</tr>
-<tr>
-<td style="text-align: left;"><code>mat/coordination/__init__.py</code></td>
-<td style="text-align: left;"><strong>Coordination Abstractions:</strong> Defines interfaces for coordination protocols used by the Coordinator and Detector.</td>
-</tr>
-<tr>
-<td style="text-align: left;"><code>mat/analysis/__init__.py</code></td>
-<td style="text-align: left;"><strong>Analysis Abstractions:</strong> Defines interfaces for command parsing and semantic analysis.</td>
-</tr>
-<tr>
-<td style="text-align: left;"><strong>TerminalStateManager</strong> (Conceptual/Implied)</td>
-<td style="text-align: left;"><strong>State Management:</strong> This critical module maintains the authoritative, causally-consistent view of the terminal buffer. It uses <strong>Vector Clocks</strong> to track causality and <strong>Operational Transformation (OT)</strong> to merge concurrent edits (e.g., keystrokes, output lines) from different agents without losing information or violating ordering. <strong>Lamport Timestamps</strong> are used to establish a total ordering for events that are concurrent but must be serialized for display consistency.</td>
+<td style="text-align: left;"><code>mat-coordinate</code>: <code>--help</code>, <code>--version</code>, <code>test</code> (runs the pytest suite in <code>mat/tests</code>) and <code>serve</code>, which prints a placeholder message and starts nothing.</td>
 </tr>
 </tbody>
 </table>
-<h2 id="data-flow-explanation">Data Flow Explanation<a class="headerlink" href="#data-flow-explanation" title="Permanent link">&para;</a></h2>
-<p>The execution flow in AgentShell follows a request-analyze-coordinate-update pattern:</p>
+<h2 id="flow-of-one-command-through-commandexecutor">Flow of one command through <code>CommandExecutor</code><a class="headerlink" href="#flow-of-one-command-through-commandexecutor" title="Permanent link">&para;</a></h2>
 <ol>
-<li><strong>Initiation:</strong> A command is submitted via <code>mat/cli.py</code> to the <code>Coordinator</code>.</li>
-<li><strong>Analysis:</strong> The <code>Coordinator</code> passes the command to <code>CommandAnalyzer.py</code>. The Analyzer validates the command and determines its required resources and potential impact.</li>
-<li><strong>Pre-Execution Check:</strong> Before execution, the <code>Coordinator</code> consults the <code>ConflictDetector</code>. The Detector queries the <code>TerminalStateManager</code> to understand the current causal history of the terminal state.</li>
-<li><strong>Locking:</strong> If the command requires shared resources, the <code>FileLockManager</code> is engaged to acquire necessary locks.</li>
-<li><strong>Execution &amp; State Update:</strong> The agent executes the command. The resulting output or state change is fed back into the system. This change is processed by the <strong>TerminalStateManager</strong>.<ul>
-<li>The State Manager applies OT to the incoming operation against its current state, ensuring that if another agent concurrently modified the buffer, the changes are merged correctly.</li>
-<li>Vector Clocks are updated to reflect the new causal dependency.</li>
-<li>Lamport Timestamps are used to assign a definitive order to the merged operation, ensuring that the terminal display reflects events in a globally agreed-upon sequence.</li>
-</ul>
-</li>
-<li><strong>Conflict Resolution:</strong> If the <code>ConflictDetector</code> identifies a conflict (e.g., two agents attempting to write to the same line simultaneously), it signals the <code>Coordinator</code>. The Coordinator then uses the state information from the <code>TerminalStateManager</code> (which holds the causally-merged history) to decide on a resolution strategy (e.g., prioritizing one agent, or merging the operations based on OT rules).</li>
-<li><strong>Feedback:</strong> The final, consistent state is maintained by the <code>TerminalStateManager</code>, which is then accessible by all agents and the CLI for display.</li>
+<li><code>enqueue</code> passes the command string to the analyzer.</li>
+<li>The files the command reads and writes become the read and write paths of one <code>acquire_multiple</code> call.</li>
+<li>The command runs in a subprocess, with the process environment plus the shared <code>env_registry</code> dictionary, and a timeout.</li>
+<li>The locks are released and an <code>ExecutionResult</code> is returned.</li>
 </ol>
+<p>Because the analyzer is approximate (for a command it has no rule for, every argument is treated as a file to read-lock), the locks match the files the command really uses only for the commands it has rules for.</p>
 
 
 

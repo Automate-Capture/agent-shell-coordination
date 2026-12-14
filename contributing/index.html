@@ -839,15 +839,15 @@
 
 
 <h1 id="contributing">Contributing<a class="headerlink" href="#contributing" title="Permanent link">&para;</a></h1>
-<p>Thank you for your interest in contributing to AgentShell!</p>
 <h2 id="development-setup">Development Setup<a class="headerlink" href="#development-setup" title="Permanent link">&para;</a></h2>
 <div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/Automate-Capture/agent-shell-coordination.git
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">cd</span><span class="w"> </span>agent-shell-coordination
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">&quot;.[dev]&quot;</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">".[dev]"</span>
 </code></pre></div>
 <h2 id="running-tests">Running Tests<a class="headerlink" href="#running-tests" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pytest<span class="w"> </span>tests/
+<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pytest
 </code></pre></div>
+<p>The tests are in <code>mat/tests/</code> (<code>testpaths</code> in <code>pyproject.toml</code>). The full run takes about a minute.</p>
 <h2 id="code-style">Code Style<a class="headerlink" href="#code-style" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Follow PEP 8 conventions</li>
@@ -860,16 +860,18 @@
 <li>Fork the repository</li>
 <li>Create a feature branch (<code>git checkout -b feature/your-feature</code>)</li>
 <li>Make your changes with tests</li>
-<li>Run the test suite: <code>pytest tests/</code></li>
+<li>Run the test suite: <code>pytest</code></li>
 <li>Commit with a descriptive message</li>
 <li>Push and open a Pull Request</li>
 </ol>
 <h2 id="reporting-issues">Reporting Issues<a class="headerlink" href="#reporting-issues" title="Permanent link">&para;</a></h2>
-<p>Please include:
-- Description of the problem
-- Steps to reproduce
-- Expected vs actual behavior
-- Python version and OS</p>
+<p>Please include:</p>
+<ul>
+<li>Description of the problem</li>
+<li>Steps to reproduce</li>
+<li>Expected vs actual behavior</li>
+<li>Python version and OS</li>
+</ul>
 
 
 
