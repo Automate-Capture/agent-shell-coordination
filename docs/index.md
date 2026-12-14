@@ -1,78 +1,31 @@
-# AgentShell
+# AgentShell Coordination
 
-<div class="hero">
-  <div class="container">
-    <h1 class="display-1 text-center">AgentShell</h1>
-    <p class="lead text-center mt-3">
-      A Distributed Multi-Agent System for Collaborative Shell Command Execution.
-    </p>
-    <div class="d-flex justify-content-center mt-4">
-      <a href="installation.md" class="btn btn-primary btn-lg me-3">🚀 Get Started</a>
-      <a href="architecture.md" class="btn btn-outline-secondary btn-lg">📚 Architecture</a>
-    </div>
-  </div>
-</div>
+AgentShell Coordination is a Python library for working out whether shell commands from different AI agents would collide on the same files or environment variables, and for taking file locks around a command while it runs.
 
----
+!!! note "Status"
+    An experimental implementation, installed from source. The high-level `AgentCoordinator` class is a stub (`execute` raises `NotImplementedError`) and the `serve` command prints a placeholder message. The code does not implement vector clocks, Lamport timestamps, operational transformation, CRDTs or distributed consensus, and no benchmarks are recorded in the repository. The repository is separate from [agent-shell](https://github.com/Automate-Capture/agent-shell), which logs events from a shared session; this one (Python package `mat`) analyses the commands themselves.
 
-## 💡 What is AgentShell?
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/figures/conflict-dark.svg">
+  <img src="assets/figures/conflict-light.svg" alt="Two agents each want to run a shell command: agent_a edits config.yaml with sed and agent_b reads it with cat. CommandDependencyAnalyzer works out which files each command reads or writes, and ConflictDetector reports a read_write conflict with the safe order agent_a first, then agent_b. CommandExecutor uses the same analysis to take file locks before it runs a command." width="820">
+</picture>
 
-AgentShell is a cutting-edge framework designed to orchestrate autonomous AI agents to work together on complex shell command execution tasks across distributed environments. We move beyond simple remote execution by providing a robust, causally-consistent coordination layer.
+## What it does
 
-Our core innovation lies in maintaining a shared, synchronized view of the terminal session across all participating agents, even when they operate asynchronously.
+If two agents share a working directory, one running `sed -i` on a file while the other runs `cat` on it can give the second a half-edited or stale file. The library reads each command string with a set of pattern rules and extracts the files it reads, writes and deletes and the environment variables it sets.
 
-## ✨ Key Capabilities
+- **`CommandDependencyAnalyzer`** extracts those dependencies from a command string.
+- **`ConflictDetector`** compares two commands and returns a `Conflict` (write-write, read-write, delete, environment) with the order that avoids it, or `None`.
+- **`FileLockManager`** hands out shared read locks and exclusive write locks on file paths.
+- **`CommandExecutor`** analyses a command, takes the locks, runs it in a subprocess and releases the locks.
+- **`AgentRegistry`** records which agents have been seen recently.
 
-<div class="row mt-5">
-  <div class="col-md-4 mb-4">
-    <div class="card h-100 shadow-sm border-0">
-      <div class="card-body text-center p-4">
-        <i class="bi bi-robot fs-1 text-primary mb-3"></i>
-        <h5 class="card-title">Autonomous Collaboration</h5>
-        <p class="card-text">AI agents coordinate to break down complex tasks into sequential, collaborative shell commands, achieving goals autonomously.</p>
-      </div>
-    </div>
-  </div>
-  <div class="col-md-4 mb-4">
-    <div class="card h-100 shadow-sm border-0">
-      <div class="card-body text-center p-4">
-        <i class="bi bi-clock-history fs-1 text-success mb-3"></i>
-        <h5 class="card-title">Causal Consistency</h5>
-        <p class="card-text">Utilizes Vector Clocks and Operational Transformation to ensure all agents see the terminal state in the correct causal order.</p>
-      </div>
-    </div>
-  </div>
-  <div class="col-md-4 mb-4">
-    <div class="card h-100 shadow-sm border-0">
-      <div class="card-body text-center p-4">
-        <i class="bi bi-hash fs-1 text-warning mb-3"></i>
-        <h5 class="card-title">Distributed Consensus</h5>
-        <p class="card-text">Leverages distributed consensus algorithms to manage shared state and resolve conflicts in the execution pipeline reliably.</p>
-      </div>
-    </div>
-  </div>
-</div>
+## Try it
 
-## 🧠 Technical Deep Dive: Terminal State Management
+```bash
+git clone https://github.com/Automate-Capture/agent-shell-coordination.git
+cd agent-shell-coordination
+pip install -e ".[dev]"
+```
 
-The heart of AgentShell is the **TerminalStateManager**. This module ensures that the shared terminal buffer—the history of commands and outputs—remains consistent across every node.
-
-We achieve this by:
-*   **Vector Clocks:** Tracking the causality of every state update.
-*   **Operational Transformation (OT):** Applying concurrent updates to the terminal buffer in a mathematically sound, conflict-free manner.
-*   **Lamport Timestamps:** Providing a total ordering mechanism to sequence events when causal ordering is insufficient.
-
-## 🚀 Quick Start
-
-Ready to bring your agents to life? Get AgentShell running in minutes.
-
-<div class="text-center my-5">
-  <pre class="bg-light p-3 rounded border">
-$ pip install agentshell
-$ agentshell init --config ./config.yaml
-  </pre>
-</div>
-
-<div class="text-center">
-  <a href="getting_started.md" class="btn btn-primary btn-lg">➡️ Start Building Now</a>
-</div>
+Then follow the [Quick Start](getting-started/quick-start.md). The module layout is in [Architecture](architecture.md), the classes in the [API Reference](reference.md), and the relation to the paper in [Research](research.md).
